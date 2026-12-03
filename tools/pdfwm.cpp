@@ -161,7 +161,7 @@ static int batchMain(const std::string& cmd, int argc, char** argv) {
     wm::Recipe rc; std::string err;
     if (!wm::loadRecipe(recipePath, rc, &err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
     std::error_code ec; fs::create_directories(outDir, ec);
-    std::ofstream csv(outDir / "去水印报告.csv", std::ios::binary);
+    std::ofstream csv(outDir / wm::fromU8("去水印报告.csv"), std::ios::binary);
     csv << "\xEF\xBB\xBF文件,状态,吻合度,去除项,线条数(前),线条数(后),说明\n";
     int ok = 0, bad = 0, skip = 0;
     for (size_t i = 0; i < files.size(); ++i) {
@@ -171,8 +171,8 @@ static int batchMain(const std::string& cmd, int argc, char** argv) {
             ++skip; csv << csvQ(name) << ",跳过," << conf << ",0,,," << (grp[i] == -2 ? "图片水印" : grp[i] == -3 ? "读取失败" : "未发现水印") << "\n";
             std::printf("跳过  %s\n", name.c_str()); continue;
         }
-        fs::path out = outDir / (files[i].stem().string() + "_haoyang.pdf");
-        for (int k = 2; fs::exists(out); ++k) out = outDir / (files[i].stem().string() + "_haoyang(" + std::to_string(k) + ").pdf");
+        fs::path out = outDir / wm::fromU8(wm::toU8(files[i].stem()) + "_haoyang.pdf");
+        for (int k = 2; fs::exists(out); ++k) out = outDir / wm::fromU8(wm::toU8(files[i].stem()) + "_haoyang(" + std::to_string(k) + ").pdf");
         auto r = wm::applyRecipe(files[i], out, rc);
         if (r.ok) {
             ++ok;
@@ -187,6 +187,6 @@ static int batchMain(const std::string& cmd, int argc, char** argv) {
             csv << csvQ(name) << ",失败," << conf << ",0," << r.strokesBefore << "," << r.strokesAfter << "," << csvQ(r.error) << "\n";
         }
     }
-    std::printf("共 %zu 个：完成 %d，失败 %d，跳过 %d。报告：%s\n", files.size(), ok, bad, skip, wm::toU8(outDir / "去水印报告.csv").c_str());
+    std::printf("共 %zu 个：完成 %d，失败 %d，跳过 %d。报告：%s\n", files.size(), ok, bad, skip, wm::toU8(outDir / wm::fromU8("去水印报告.csv")).c_str());
     return bad ? 1 : 0;
 }
